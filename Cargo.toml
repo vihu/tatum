@@ -4,19 +4,19 @@ version = "0.1.0"
 edition = "2021"
 
 [dependencies]
-anyhow = "1.0.81"
-askama = "0.12.1"
-axum = { version = "0.7.5", features = ["ws"] }
+anyhow = "1"
+askama = "0.14"
+axum = { version = "0.8", features = ["ws"] }
 base64 = "0.22.0"
-clap = { version = "4.5.4", features = ["derive"] }
-inquire = "0.7.5"
-mime_guess = "2.0.4"
-notify = "6.1.1"
-open = "5.1.2"
-pulldown-cmark = { git = "https://github.com/pulldown-cmark/pulldown-cmark", rev = "2540d4095d5f94fd972c93b927e9bec83b0c5079"}
+clap = { version = "4", features = ["derive"] }
+inquire = "0.9"
+mime_guess = "2"
+notify = "8"
+open = "5"
+pulldown-cmark = "0.13"
 resolve-path = "0.1.0"
-serde = { version = "1.0.197", features = ["derive"] }
-tokio = { version = "1.37.0", features = ["full"] }
-tracing = "0.1.40"
-tracing-subscriber = "0.3.18"
-url = "2.5.0"
+serde = { version = "1", features = ["derive"] }
+tokio = { version = "1", features = ["full"] }
+tracing = "0.1"
+tracing-subscriber = "0.3"
+url = "2"

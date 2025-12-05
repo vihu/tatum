@@ -1,4 +1,4 @@
-use crate::page_template::PageTemplate;
+use crate::{page_template::PageTemplate, svg_template::SvgTemplate};
 use askama::Template;
 use base64::{engine::general_purpose, Engine};
 use pulldown_cmark::{Event, LinkType, Tag};
@@ -7,8 +7,6 @@ use std::path::{Path, PathBuf};
 use url::Url;
 
 use tokio::fs::{read, read_to_string};
-
-use crate::svg_template::SvgTemplate;
 
 fn data_url(data: &[u8], mime_type: &str) -> String {
     let encoded = general_purpose::STANDARD.encode(data);
@@ -67,14 +65,12 @@ pub async fn render_doc(path: impl AsRef<Path>, use_websocket: bool) -> anyhow::
         {
             if dest_url.parse::<Url>().is_ok() {
                 continue;
-            } else if let Ok(image_path) = dest_url.parse::<PathBuf>() {
+            } else {
+                let image_path: PathBuf = dest_url.parse().unwrap();
                 *dest_url = path_to_data_url(image_path.resolve_in(&path))
                     .await
                     .unwrap_or(generate_message_data_url("Disk error.", "red"))
                     .into()
-                // Tag::Link
-            } else {
-                *dest_url = generate_message_data_url("Unable to parse image path.", "red").into();
             }
         }
 
@@ -86,27 +82,25 @@ pub async fn render_doc(path: impl AsRef<Path>, use_websocket: bool) -> anyhow::
         }) = event
         {
             // If the link is a valid URL, leave it
-            if !dest_url.parse::<Url>().is_ok() {
+            if dest_url.parse::<Url>().is_err() {
                 // Otherwise, try to parse it as a file path
-                if let Ok(file_path) = dest_url.parse::<PathBuf>() {
-                    // If it's a filepath check if it's relative
-                    if let Some(file_path) = file_path.to_str() {
-                        let file_path = if Path::new(file_path).is_relative() {
-                            // If it's relative, join it to the current file
-                            join_and_canonicalize(&file_path, path.clone())
-                                .unwrap_or(file_path.into())
-                        } else {
-                            // Otherwise, use the file path as is
-                            file_path.into()
-                        };
+                let file_path: PathBuf = dest_url.parse().unwrap();
+                // If it's a filepath check if it's relative
+                if let Some(file_path) = file_path.to_str() {
+                    let file_path = if Path::new(file_path).is_relative() {
+                        // If it's relative, join it to the current file
+                        join_and_canonicalize(file_path, path.clone()).unwrap_or(file_path.into())
+                    } else {
+                        // Otherwise, use the file path as is
+                        file_path.into()
+                    };
 
-                        // If possible, return a relative path from the cwd
-                        let file_path = match get_relative_path_under_cwd(file_path.clone()) {
-                            Some(path) => path,
-                            None => file_path,
-                        };
-                        *dest_url = format!("/?path={}", file_path.to_str().unwrap()).into()
-                    }
+                    // If possible, return a relative path from the cwd
+                    let file_path = match get_relative_path_under_cwd(file_path.clone()) {
+                        Some(path) => path,
+                        None => file_path,
+                    };
+                    *dest_url = format!("/?path={}", file_path.to_str().unwrap()).into()
                 }
             }
         }
@@ -225,7 +219,7 @@ fn truncate_cwd(file_path: &PathBuf) -> Option<PathBuf> {
         file_path
             .strip_prefix(&current_dir)
             .ok()?
-            .into_iter()
+            .iter()
             .map(|p| p.to_owned())
             .collect(),
     )

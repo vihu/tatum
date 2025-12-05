@@ -36,6 +36,11 @@ enum Args {
         /// Specify a file path to open in a browser.
         #[arg(short, long)]
         open: Option<PathBuf>,
+
+        /// Specify a browser binary to use when opening (e.g., "firefox", "chromium").
+        /// Only used when --open is also provided.
+        #[arg(short, long)]
+        browser: Option<String>,
     },
     Render {
         /// The location of the Markdown file to render.
@@ -58,6 +63,7 @@ async fn main() {
             port,
             address,
             open,
+            browser,
         } => {
             if !quiet {
                 tracing_subscriber::fmt::init();
@@ -75,13 +81,16 @@ async fn main() {
                 info!("Listening on {}", listener.local_addr().unwrap());
             }
 
-            if let Some(url) = open {
-                open::that(format!(
+            if let Some(path) = open {
+                let url = format!(
                     "http://{}?path={}",
                     listener.local_addr().unwrap(),
-                    url.as_os_str().to_str().unwrap()
-                ))
-                .unwrap();
+                    path.as_os_str().to_str().unwrap()
+                );
+                match browser {
+                    Some(browser) => open::with(&url, &browser).unwrap(),
+                    None => open::that(&url).unwrap(),
+                }
             }
 
             axum::serve(listener, app).await.unwrap();

@@ -38,6 +38,6 @@ async fn handle_ws(mut socket: WebSocket, WatchParams { path }: WatchParams) {
     while let Some(_event) = rx.recv().await {
         info!("Received file change event for {}", path.to_string_lossy());
 
-        socket.send(Message::Text("".to_string())).await.unwrap();
+        socket.send(Message::Text("".into())).await.unwrap();
     }
 }
